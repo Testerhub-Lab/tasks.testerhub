@@ -7,6 +7,8 @@ import { getProjects } from "@/server/queries/projects";
 import { usesZeroUiStore } from "@/server/ui/zero-legacy";
 import { projectKeyPathSegment } from "@/shared/projectKeyRoutes";
 
+export const dynamic = "force-dynamic";
+
 export default async function KanbanBoardsPage() {
   if (!usesZeroUiStore()) notFound();
   const user = await getCurrentUser();
