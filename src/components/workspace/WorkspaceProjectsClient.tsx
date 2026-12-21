@@ -1,14 +1,17 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { toast } from "@/components/ui/toast";
 import {
   createWorkspaceProjectAction,
+  renameWorkspaceProjectAction,
   setProjectArchivedAction,
 } from "@/server/actions/workspaces";
 import { useRouter } from "next/navigation";
+import { projectKeyPathSegment } from "@/shared/projectKeyRoutes";
 
 interface ProjectRow {
   id: string;
@@ -20,11 +23,13 @@ interface ProjectRow {
 interface WorkspaceProjectsClientProps {
   workspaceId: string;
   projects: ProjectRow[];
+  kanbanEnabled?: boolean;
 }
 
 const WorkspaceProjectsClient: React.FC<WorkspaceProjectsClientProps> = ({
   workspaceId,
   projects,
+  kanbanEnabled = false,
 }) => {
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
@@ -68,14 +73,28 @@ const WorkspaceProjectsClient: React.FC<WorkspaceProjectsClientProps> = ({
       toast.error("Не удалось обновить продукт", res.formError ?? "Попробуйте позже.");
       return;
     }
-    toast.success(archived ? "Product archived" : "Product restored");
+    toast.success(kanbanEnabled ? archived ? "Доска удалена" : "Доска восстановлена" : archived ? "Product archived" : "Product restored");
+    router.refresh();
+  };
+
+  const handleRename = async (event: React.FormEvent<HTMLFormElement>, projectId: string) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const name = String(new FormData(form).get("name") ?? "");
+    const res = await renameWorkspaceProjectAction({ workspaceId, projectId, name });
+    if (!res.ok) {
+      toast.error("Не удалось переименовать доску", res.formError);
+      return;
+    }
+    form.closest("details")?.removeAttribute("open");
+    toast.success("Название доски сохранено");
     router.refresh();
   };
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-white">Products</h2>
+        <h2 className="text-base font-semibold text-white">{kanbanEnabled ? "Доски" : "Products"}</h2>
         <span className="text-xs text-white/40">{projects.length} total</span>
       </div>
 
@@ -103,7 +122,7 @@ const WorkspaceProjectsClient: React.FC<WorkspaceProjectsClientProps> = ({
           <Input
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Product name"
+            placeholder={kanbanEnabled ? "Название доски" : "Product name"}
             className="h-7 text-[11px]"
             maxLength={60}
           />
@@ -113,7 +132,7 @@ const WorkspaceProjectsClient: React.FC<WorkspaceProjectsClientProps> = ({
             onClick={handleCreate}
             disabled={creating}
           >
-            {creating ? "Creating..." : "Add"}
+            {creating ? "Creating..." : kanbanEnabled ? "Создать доску" : "Add"}
           </Button>
         </div>
       </div>
@@ -136,21 +155,32 @@ const WorkspaceProjectsClient: React.FC<WorkspaceProjectsClientProps> = ({
                 className="grid grid-cols-[140px_minmax(0,1fr)_auto] items-center gap-2 px-4 py-2"
               >
                 <span className="text-xs text-white/80">{project.key}</span>
-                <span className="truncate text-sm text-white">
-                  {project.name}
+                <div className="min-w-0 text-sm text-white">
+                  {kanbanEnabled && !project.archivedAt ? (
+                    <Link href={`/${projectKeyPathSegment(project.key)}/kanban`} className="break-words hover:underline">{project.name}</Link>
+                  ) : project.name}
                   {project.archivedAt ? (
                     <span className="ml-2 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-white/60">
-                      archived
+                      {kanbanEnabled ? "Удалена" : "archived"}
                     </span>
                   ) : null}
-                </span>
+                  {kanbanEnabled && !project.archivedAt && (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs text-white/65">Переименовать доску</summary>
+                      <form className="mt-2 flex flex-wrap gap-2" onSubmit={(event) => void handleRename(event, project.id)}>
+                        <Input name="name" aria-label="Новое название доски" defaultValue={project.name} required minLength={2} maxLength={60} className="h-7 min-w-0 text-xs" />
+                        <Button type="submit" variant="ghost" className="h-7 px-2 text-xs">Сохранить</Button>
+                      </form>
+                    </details>
+                  )}
+                </div>
                 <div className="flex justify-end">
                   <Button
                     variant="ghost"
                     className="h-6 px-2 text-[11px]"
                     onClick={() => handleArchiveToggle(project.id, !project.archivedAt)}
                   >
-                    {project.archivedAt ? "Restore" : "Archive"}
+                    {kanbanEnabled ? project.archivedAt ? "Восстановить" : "Удалить доску" : project.archivedAt ? "Restore" : "Archive"}
                   </Button>
                 </div>
               </div>

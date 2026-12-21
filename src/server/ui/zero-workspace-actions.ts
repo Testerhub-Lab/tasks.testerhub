@@ -67,6 +67,25 @@ export async function setZeroProjectArchived(input: {
   if (!result.rowCount) throw new Error("Project administration denied");
 }
 
+export async function renameZeroProject(input: {
+  actorID: string;
+  workspaceID: string;
+  projectID: string;
+  name: string;
+}) {
+  const result = await getZeroPool().query(
+    `UPDATE projects AS project
+     SET name = $4, updated_at = now()
+     FROM workspace_members AS membership
+     WHERE project.id = $1 AND project.workspace_id = $2 AND project.archived_at IS NULL
+       AND membership.workspace_id = project.workspace_id AND membership.user_id = $3
+       AND membership.role IN ('OWNER', 'ADMIN')
+     RETURNING project.id`,
+    [input.projectID, input.workspaceID, input.actorID, input.name]
+  );
+  if (!result.rowCount) throw new Error("Project administration denied");
+}
+
 export async function updateZeroWorkspaceMemberRole(input: {
   actorID: string;
   workspaceID: string;

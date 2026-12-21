@@ -126,6 +126,7 @@ const WorkspaceSettingsPage = async () => {
           <section id="projects">
             <WorkspaceProjectsClient
               workspaceId={workspace.id}
+              kanbanEnabled={usesZeroUiStore()}
               projects={managedProjects.map((project) => ({
                 ...project,
                 archivedAt: project.archivedAt

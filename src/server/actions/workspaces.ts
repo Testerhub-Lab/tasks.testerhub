@@ -13,6 +13,7 @@ import { usesZeroUiStore } from "@/server/ui/zero-legacy";
 import {
   createZeroWorkspaceProject,
   removeZeroWorkspaceMember,
+  renameZeroProject,
   setZeroProjectArchived,
   updateZeroWorkspace,
   updateZeroWorkspaceMemberRole,
@@ -354,6 +355,32 @@ const archiveProjectSchema = z.object({
   projectId: z.string().min(1),
   archived: z.boolean(),
 });
+
+const renameProjectSchema = archiveProjectSchema.omit({ archived: true }).extend({
+  name: z.string().trim().min(2).max(60),
+});
+
+export async function renameWorkspaceProjectAction(input: z.input<typeof renameProjectSchema>) {
+  const parsed = renameProjectSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, formError: "Название должно содержать от 2 до 60 символов" };
+  const { workspaceId, projectId, name } = parsed.data;
+  const user = await getCurrentUser();
+  if (!user || !(await canManageProject(user, workspaceId, projectId))) {
+    return { ok: false as const, formError: "Недостаточно прав" };
+  }
+  try {
+    if (usesZeroUiStore()) {
+      await renameZeroProject({ actorID: user.id, workspaceID: workspaceId, projectID: projectId, name });
+    } else {
+      await prisma.project.update({ where: { id: projectId, workspaceId, archivedAt: null }, data: { name } });
+    }
+    revalidatePath("/settings/workspace");
+    revalidatePath("/[projectKey]/kanban", "page");
+    return { ok: true as const };
+  } catch {
+    return { ok: false as const, formError: "Не удалось переименовать доску" };
+  }
+}
 
 export async function setProjectArchivedAction(input: {
   workspaceId: string;

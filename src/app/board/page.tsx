@@ -8,6 +8,8 @@ import { getUsersForAssignee } from "../../server/queries/users";
 import { getCurrentUser } from "../../server/auth/session";
 import { getCurrentWorkspaceId } from "../../server/auth/workspace";
 import { getAccessibleProjectIds } from "../../server/auth/access";
+import { usesZeroUiStore } from "../../server/ui/zero-legacy";
+import { projectKeyPathSegment } from "../../shared/projectKeyRoutes";
 import { permanentRedirect, redirect } from "next/navigation";
 import {
   BOARD_COLUMN_STATUSES,
@@ -113,9 +115,14 @@ export async function renderBoardPage({
   return (
     <div className="space-y-3">
       <div className="flex min-h-8 items-center justify-between gap-3">
-        <p className="text-xs font-medium text-white/55">
-          {totalIssues} {totalIssues === 1 ? "issue" : "issues"}
-        </p>
+        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-white/55">
+          <p>{totalIssues} {totalIssues === 1 ? "issue" : "issues"}</p>
+          {usesZeroUiStore() && (
+            <Link href={projectContext ? `/${projectKeyPathSegment(projectContext.key)}/kanban` : "/kanban"} className="text-white/75 underline">
+              {projectContext ? "Настраиваемая доска" : "Управляемые доски"}
+            </Link>
+          )}
+        </div>
         <IssueFiltersBar
           projects={projects}
           initialFilters={filters}

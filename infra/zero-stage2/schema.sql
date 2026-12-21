@@ -173,6 +173,7 @@ CREATE TABLE workflow_states (
   workspace_id uuid NOT NULL,
   workflow_id uuid NOT NULL,
   name text NOT NULL,
+  board_label text CHECK (char_length(board_label) BETWEEN 1 AND 80),
   category text NOT NULL,
   color text,
   rank text NOT NULL,

@@ -524,12 +524,15 @@ export async function createApiProject(
 
 export async function createApiIssue(
   user: ApiActor,
-  input: CreateIssueInput,
+  input: CreateIssueInput & { kanbanColumnId?: string },
   transaction?: ZeroTransaction
 ) {
   const project = await requireApiProjectByKey(user.id, input.projectKey);
   const states = await workflowStates(user.id, project.project.workflowID);
-  const state = stateForStatus(states, input.status);
+  const state = input.kanbanColumnId
+    ? states.find((column) => column.id === input.kanbanColumnId)
+    : stateForStatus(states, input.status);
+  if (!state) throw new ApiError(400, "invalid_kanban_column", "Колонка не найдена");
   const id = randomUUID();
 
   try {
