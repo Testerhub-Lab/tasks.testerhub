@@ -363,6 +363,19 @@ const TopBarClient: React.FC<TopBarClientProps> = ({
           <span>Create</span>
         </Button>
 
+        {!loading && user ? (
+            <Link
+              href="/reminders"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+              aria-label="Напоминания о сроках"
+              title="Напоминания о сроках"
+            >
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0" />
+              </svg>
+            </Link>
+        ) : null}
+
         {loading ? (
           <div className="ml-2 h-9 w-28 rounded-full border border-white/10 bg-white/5 animate-pulse" />
         ) : user ? (

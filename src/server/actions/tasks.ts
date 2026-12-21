@@ -56,6 +56,7 @@ const updateFieldsSchema = z
     title: z.string().min(1).max(120).optional(),
     description: z.string().max(2000).optional().nullable(),
     assigneeId: z.string().optional().nullable(),
+    dueDate: z.iso.date().refine((date) => date >= "0001-01-01").nullable().optional(),
     type: z.enum(TASK_TYPE_VALUES).optional(),
     tags: z.array(z.string().trim().min(1).max(60)).max(20)
       .transform((tags) => [...new Set(tags.map((tag) => tag.toLowerCase()))]).optional(),
@@ -67,7 +68,7 @@ const updateFieldsSchema = z
       typeof data.title !== "undefined" ||
       typeof data.description !== "undefined" ||
       typeof data.assigneeId !== "undefined" ||
-      data.type !== undefined || data.tags !== undefined,
+      data.type !== undefined || data.tags !== undefined || data.dueDate !== undefined,
     {
       message: "At least one field must be provided.",
     }
@@ -828,6 +829,7 @@ export async function updateTaskFieldsAction(data: {
   title?: string;
   description?: string | null;
   assigneeId?: string | null;
+  dueDate?: string | null;
   type?: TaskType;
   tags?: string[];
 }) {
@@ -873,6 +875,7 @@ export async function updateTaskFieldsAction(data: {
         assigneeID: validatedData.assigneeId,
         type: validatedData.type,
         tags: validatedData.tags,
+        dueDate: validatedData.dueDate,
       });
       await broadcastTaskEvent(task.projectId, workspaceId, {
         type: "task_updated",
@@ -889,6 +892,7 @@ export async function updateTaskFieldsAction(data: {
             priority: task.priority,
             status: task.status,
             assigneeId: task.assigneeId,
+            dueDate: task.dueDate?.toISOString().slice(0, 10) ?? null,
             requesterName: task.requesterName,
             createdAt: task.createdAt.toISOString(),
           },
@@ -946,6 +950,9 @@ export async function updateTaskFieldsAction(data: {
         description: validatedData.description,
         type: validatedData.type,
         tags: validatedData.tags,
+        ...(validatedData.dueDate !== undefined
+          ? { dueDate: validatedData.dueDate ? new Date(validatedData.dueDate) : null }
+          : {}),
         parentId: validatedData.type === "EPIC" ? null : undefined,
         assigneeId:
           typeof validatedData.assigneeId !== "undefined"
@@ -966,6 +973,7 @@ export async function updateTaskFieldsAction(data: {
         assigneeId: true,
         requesterName: true,
         createdAt: true,
+        dueDate: true,
       },
     });
 
@@ -1002,6 +1010,7 @@ export async function updateTaskFieldsAction(data: {
           priority: updated.priority,
           status: updated.status,
           assigneeId: updated.assigneeId,
+          dueDate: updated.dueDate?.toISOString().slice(0, 10) ?? null,
           requesterName: updated.requesterName,
           createdAt: updated.createdAt.toISOString(),
         },

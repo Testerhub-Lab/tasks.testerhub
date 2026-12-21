@@ -36,6 +36,7 @@ type ZeroTaskRow = {
   number: number;
   title: string;
   description: string | null;
+  due_date: string | null;
   type: string;
   priority: Priority;
   state_name: string;
@@ -437,6 +438,7 @@ async function loadZeroTaskRows(
          ),
          '[]'::jsonb
        ) AS attachment_items,
+       issue.due_date::text AS due_date,
        issue.created_at,
        issue.updated_at,
        issue.archived_at
@@ -660,6 +662,7 @@ async function selectZeroTaskRows(
          ),
          '[]'::jsonb
        ) AS attachment_items,
+       issue.due_date::text AS due_date,
        issue.created_at,
        issue.updated_at,
        issue.archived_at
@@ -756,7 +759,7 @@ function mapZeroTask(row: ZeroTaskRow) {
     assignee,
     requesterName: null,
     requesterEmail: null,
-    dueDate: null,
+    dueDate: row.due_date ? new Date(row.due_date) : null,
     tags: row.tags,
     attachments: row.attachment_items.map(
       (attachment) =>

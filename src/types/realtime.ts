@@ -19,6 +19,7 @@ export interface RealtimeTask {
   priority: Priority;
   status: Status;
   assigneeId: string | null;
+  dueDate?: string | null;
   requesterName: string | null;
   createdAt: string;
 }

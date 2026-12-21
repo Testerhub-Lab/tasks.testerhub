@@ -546,6 +546,8 @@ const IssueDetailsClient: React.FC<IssueDetailsClientProps> = ({
                 ? payload.requesterName
                 : prev.requesterName,
             assignee,
+            dueDate:
+              payload.dueDate === undefined ? prev.dueDate : payload.dueDate ? new Date(payload.dueDate) : null,
           };
         });
       }
@@ -1202,6 +1204,7 @@ const IssueDetailsClient: React.FC<IssueDetailsClientProps> = ({
             reporterName={reporterName}
             assigneeId={liveTask.assignee?.id ?? null}
             tags={liveTask.tags}
+            dueDate={liveTask.dueDate?.toISOString().slice(0, 10) ?? null}
             typeLabel={liveTask.type}
             parentId={liveTask.parentId}
             users={users}

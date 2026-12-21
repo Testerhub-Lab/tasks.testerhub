@@ -204,6 +204,7 @@ export async function updateZeroTaskForUI(input: {
   assigneeID?: string | null;
   type?: import("@/shared/taskEnums").TaskType;
   tags?: string[];
+  dueDate?: string | null;
 }) {
   const issue = await requireZeroIssueForWrite(
     input.user.id,
@@ -236,6 +237,38 @@ export async function updateZeroTaskForUI(input: {
       actorID: input.user.id,
       assigneeID: input.assigneeID,
     });
+  }
+
+  if (input.dueDate !== undefined) {
+    const result = await getZeroPool().query(
+      `WITH allowed AS (
+         SELECT issue.id, issue.due_date
+         FROM issues AS issue
+         JOIN projects AS project ON project.id = issue.project_id
+         JOIN workspace_members AS membership
+           ON membership.workspace_id = issue.workspace_id AND membership.user_id = $3
+         WHERE issue.id = $1 AND issue.workspace_id = $2
+           AND issue.archived_at IS NULL AND project.archived_at IS NULL
+           AND membership.role IN ('OWNER', 'ADMIN', 'MEMBER')
+         FOR UPDATE OF issue
+       ), updated AS (
+         UPDATE issues AS issue
+         SET due_date = $4::date, updated_at = now()
+         FROM allowed
+         WHERE issue.id = allowed.id AND allowed.due_date IS DISTINCT FROM $4::date
+         RETURNING issue.id, allowed.due_date AS previous_due_date
+       ), audit AS (
+         INSERT INTO audit_events (
+           id, workspace_id, actor_id, action, entity_type, entity_id, changes
+         )
+         SELECT gen_random_uuid(), $2, $3, 'issue.due_date_changed', 'issue', updated.id,
+                jsonb_build_object('from', updated.previous_due_date, 'to', $4::date)
+         FROM updated
+       )
+       SELECT id FROM allowed`,
+      [issue.id, input.workspaceID, input.user.id, input.dueDate]
+    );
+    if (!result.rowCount) throw new Error("Issue access denied");
   }
 
   const task = await getZeroTask("id", issue.id, [issue.project_id]);

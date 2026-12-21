@@ -272,6 +272,7 @@ CREATE TABLE issues (
   number integer NOT NULL,
   title text NOT NULL,
   description text,
+  due_date date,
   type text NOT NULL DEFAULT 'TASK',
   priority text NOT NULL DEFAULT 'MEDIUM',
   rank text NOT NULL,

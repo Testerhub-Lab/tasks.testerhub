@@ -37,6 +37,7 @@ interface IssueMetaPanelProps {
   reporterName?: string | null;
   assigneeId?: string | null;
   tags?: string[];
+  dueDate: string | null;
   typeLabel?: string | null;
   parentId?: string | null;
   users: Array<{ id: string; name: string | null; email: string }>;
@@ -56,6 +57,7 @@ const IssueMetaPanel: React.FC<IssueMetaPanelProps> = ({
   reporterName,
   assigneeId,
   tags,
+  dueDate,
   typeLabel,
   parentId,
   users,
@@ -105,10 +107,29 @@ const IssueMetaPanel: React.FC<IssueMetaPanelProps> = ({
     assigneeId ?? ""
   );
   const [isSaving, setSaving] = useState(false);
+  const [isSavingDueDate, setSavingDueDate] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const [confirmEpic, setConfirmEpic] = useState(false);
   const [propertiesError, setPropertiesError] = useState<string | null>(null);
   const taskType = typeLabel?.toUpperCase() ?? "";
+
+  async function saveDueDate(nextDate: string | null) {
+    if (dueDate === nextDate) return;
+    setSavingDueDate(true);
+    setPropertiesError(null);
+    try {
+      const result = await updateTaskFieldsAction({ id, dueDate: nextDate });
+      if (!result.ok) {
+        setPropertiesError(result.formError ?? "Не удалось изменить срок задачи.");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setPropertiesError("Не удалось изменить срок задачи.");
+    } finally {
+      setSavingDueDate(false);
+    }
+  }
 
   async function saveIssueType(type: TaskType) {
     setSaving(true);
@@ -459,6 +480,44 @@ const IssueMetaPanel: React.FC<IssueMetaPanelProps> = ({
               </div>
             ) : null}
           </div>
+        </div>
+
+        <div className="order-5 flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-white/80">
+          {canEdit ? (
+            <form
+              key={dueDate}
+              className="flex w-full flex-wrap items-center justify-between gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const date = new FormData(event.currentTarget).get("dueDate");
+                void saveDueDate(typeof date === "string" && date ? date : null);
+              }}
+            >
+              <label className="flex flex-wrap items-center gap-2">
+                Due date
+                <input
+                  name="dueDate"
+                  type="date"
+                  defaultValue={dueDate ?? ""}
+                  min="0001-01-01"
+                  max="9999-12-31"
+                  className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-white [color-scheme:dark]"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={isSavingDueDate}
+                className="rounded-md px-2 py-1 hover:bg-white/10 disabled:opacity-50"
+              >
+                Save due date
+              </button>
+            </form>
+          ) : (
+            <>
+              <span>Due date</span>
+              {dueDate ? <time dateTime={dueDate}>{dueDate}</time> : <span>—</span>}
+            </>
+          )}
         </div>
 
         {children}
